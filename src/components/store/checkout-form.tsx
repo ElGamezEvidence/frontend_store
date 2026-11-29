@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { nanoid } from "nanoid";
@@ -12,6 +12,7 @@ import { useCart } from "@/hooks/use-cart";
 import { checkoutSchema, type CheckoutFormValues } from "@/validations/checkout";
 import { MOROCCO_CITY_NAMES, regionForCity } from "@/lib/morocco-cities";
 import { formatMoney } from "@/lib/utils";
+import { META_CURRENCY, trackInitiateCheckout } from "@/lib/meta-pixel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,6 +35,7 @@ export function CheckoutForm({ zones }: { zones: Zone[] }) {
   const { items, subtotal, clear } = useCart();
   const [pending, startTransition] = useTransition();
   const [idempotencyKey] = useState(() => nanoid(24));
+  const checkoutTracked = useRef(false);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -84,6 +86,23 @@ export function CheckoutForm({ zones }: { zones: Zone[] }) {
       form.setValue("region", regionForCity(city));
     }
   }, [city, form]);
+
+  useEffect(() => {
+    if (checkoutTracked.current || items.length === 0) return;
+    checkoutTracked.current = true;
+    trackInitiateCheckout({
+      content_ids: items.map((item) => item.productId),
+      content_type: "product",
+      contents: items.map((item) => ({
+        id: item.productId,
+        quantity: item.quantity,
+        item_price: item.price,
+      })),
+      value: subtotal(),
+      currency: META_CURRENCY,
+      num_items: items.reduce((sum, item) => sum + item.quantity, 0),
+    });
+  }, [items, subtotal]);
 
   if (items.length === 0) {
     return (

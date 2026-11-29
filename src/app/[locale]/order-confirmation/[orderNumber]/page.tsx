@@ -5,6 +5,7 @@ import { formatMoney } from "@/lib/utils";
 import { toNumber } from "@/lib/money";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
+import { MetaPurchase } from "@/components/store/meta-purchase";
 
 export default async function OrderConfirmationPage({
   params,
@@ -23,9 +24,22 @@ export default async function OrderConfirmationPage({
   }
 
   const items = (order.items as Array<Record<string, unknown>>) || [];
+  const purchaseItems = items
+    .map((item) => ({
+      productId: String(item.productId || ""),
+      quantity: Number(item.quantity) || 0,
+      unitPrice: item.unitPrice != null ? toNumber(item.unitPrice as never) : undefined,
+      lineTotal: item.lineTotal != null ? toNumber(item.lineTotal as never) : undefined,
+    }))
+    .filter((item) => item.productId && item.quantity > 0);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 rounded-[2rem] border border-border bg-card p-8 shadow-sm">
+      <MetaPurchase
+        orderNumber={String(order.orderNumber || orderNumber)}
+        value={toNumber(order.total as never)}
+        items={purchaseItems}
+      />
       <div className="space-y-2 text-center">
         <h1 className="font-display text-3xl font-semibold">{t("order.confirmationTitle")}</h1>
         <p className="text-muted-foreground">{t("order.thankYou")}</p>

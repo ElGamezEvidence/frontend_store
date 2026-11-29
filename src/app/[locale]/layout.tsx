@@ -6,6 +6,7 @@ import { routing } from "@/i18n/routing";
 import { storeApi } from "@/lib/store-api";
 import { StoreHeader } from "@/components/store/header";
 import { StoreFooter } from "@/components/store/footer";
+import { MetaPixelProvider } from "@/components/store/meta-pixel-provider";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,7 @@ export default async function LocaleLayout({
       className={`${display.variable} ${body.variable} min-h-screen overflow-x-hidden store-gradient`}
     >
       <NextIntlClientProvider messages={messages}>
+        <MetaPixelProvider />
         <StoreHeader storeName={storeName} />
         <main className="mx-auto min-h-[70vh] max-w-7xl px-4 py-0 md:px-6 md:py-0">
           <div className="py-6 md:py-10">{children}</div>

@@ -7,6 +7,7 @@ import { discountPercent, formatMoney } from "@/lib/utils";
 import { ProductPurchase } from "@/components/store/product-purchase";
 import { ProductCard } from "@/components/store/product-card";
 import { ProductGallery } from "@/components/store/product-gallery";
+import { MetaViewContent } from "@/components/store/meta-view-content";
 import { Badge } from "@/components/ui/badge";
 
 export default async function ProductPage({
@@ -53,6 +54,7 @@ export default async function ProductPage({
 
   return (
     <div className="space-y-16 md:space-y-24">
+      <MetaViewContent productId={String(product.id)} name={name} value={price} />
       <section className="grid items-start gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
         <ProductGallery images={images} name={name} />
 

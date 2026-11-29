@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useCart } from "@/hooks/use-cart";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/utils";
+import { META_CURRENCY, trackAddToCart } from "@/lib/meta-pixel";
 
 type Variant = {
   id: string;
@@ -61,6 +62,15 @@ export function ProductPurchase({ product }: Props) {
       price,
       imageUrl: product.imageUrl,
       quantity,
+    });
+    trackAddToCart({
+      content_ids: [product.id],
+      content_name: product.name,
+      content_type: "product",
+      contents: [{ id: product.id, quantity, item_price: price }],
+      value: price * quantity,
+      currency: META_CURRENCY,
+      num_items: quantity,
     });
     toast.success(t("addToCart"));
   }
