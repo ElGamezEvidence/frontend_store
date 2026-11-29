@@ -33,6 +33,7 @@ declare global {
     fbq?: FbqFunction;
     _fbq?: FbqFunction;
     __SOUKLY_META_PIXEL_INIT__?: boolean;
+    __SOUKLY_META_BOOTSTRAP_PAGEVIEW__?: boolean;
   }
 }
 
@@ -79,7 +80,10 @@ export function ensureMetaPixelInitialized() {
     window._fbq = stub;
   }
 
-  if (!document.getElementById("meta-pixel-fbevents")) {
+  const hasFbevents = [...document.getElementsByTagName("script")].some((s) =>
+    (s.src || "").includes("connect.facebook.net/en_US/fbevents.js"),
+  );
+  if (!hasFbevents) {
     const script = document.createElement("script");
     script.id = "meta-pixel-fbevents";
     script.async = true;

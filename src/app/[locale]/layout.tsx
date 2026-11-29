@@ -62,7 +62,9 @@ export default async function LocaleLayout({
             t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script',
             'https://connect.facebook.net/en_US/fbevents.js');
             fbq('init','${META_PIXEL_ID}');
+            fbq('track','PageView');
             window.__SOUKLY_META_PIXEL_INIT__=true;
+            window.__SOUKLY_META_BOOTSTRAP_PAGEVIEW__=true;
           `}
         </Script>
         <MetaPixelProvider />

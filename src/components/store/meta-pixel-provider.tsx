@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "@/i18n/navigation";
 import {
   META_PIXEL_ID,
@@ -10,17 +10,32 @@ import {
 } from "@/lib/meta-pixel";
 
 /**
- * Single Meta Pixel install for the storefront.
- * Injects fbevents.js via DOM (Cloudflare/OpenNext-safe) and fires PageView
- * on first load + App Router client navigations.
+ * Keeps Meta Pixel alive across App Router navigations.
+ * First PageView is fired by the official bootstrap snippet in layout;
+ * subsequent client route changes fire PageView here.
  */
 export function MetaPixelProvider() {
   const pathname = usePathname();
+  const seenPath = useRef<string | null>(null);
 
   useEffect(() => {
     if (!META_PIXEL_ID || !hasMarketingConsent()) return;
     ensureMetaPixelInitialized();
+
+    const isFirstPaint = seenPath.current === null;
+    seenPath.current = pathname;
+
+    // Bootstrap snippet already sent PageView on first load.
+    if (isFirstPaint && window.__SOUKLY_META_BOOTSTRAP_PAGEVIEW__) {
+      return;
+    }
+
+    // If bootstrap failed, still send PageView on first paint.
+    // On later SPA navigations, always send PageView.
     trackPageView();
+    if (isFirstPaint) {
+      window.__SOUKLY_META_BOOTSTRAP_PAGEVIEW__ = true;
+    }
   }, [pathname]);
 
   if (!META_PIXEL_ID) return null;
