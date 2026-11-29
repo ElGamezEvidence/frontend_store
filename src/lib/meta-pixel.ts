@@ -25,13 +25,14 @@ type FbqFunction = ((...args: unknown[]) => void) & {
   queue?: unknown[];
   loaded?: boolean;
   version?: string;
-  push?: (...args: unknown[]) => number;
+  push?: FbqFunction;
 };
 
 declare global {
   interface Window {
     fbq?: FbqFunction;
     _fbq?: FbqFunction;
+    __SOUKLY_META_PIXEL_INIT__?: boolean;
   }
 }
 
@@ -52,8 +53,54 @@ export function isMetaPixelReady(): boolean {
   return typeof window !== "undefined" && typeof window.fbq === "function";
 }
 
+/**
+ * Inject Meta Pixel stub + fbevents.js without relying on next/script.
+ * next/script afterInteractive was observed not injecting on Cloudflare Workers.
+ */
+export function ensureMetaPixelInitialized() {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  if (!META_PIXEL_ID || !hasMarketingConsent()) return;
+
+  if (typeof window.fbq !== "function") {
+    const stub = function (...args: unknown[]) {
+      const self = stub as FbqFunction;
+      if (self.callMethod) {
+        self.callMethod(...args);
+      } else {
+        self.queue = self.queue || [];
+        self.queue.push(args);
+      }
+    } as FbqFunction;
+    stub.push = stub;
+    stub.loaded = true;
+    stub.version = "2.0";
+    stub.queue = [];
+    window.fbq = stub;
+    window._fbq = stub;
+  }
+
+  if (!document.getElementById("meta-pixel-fbevents")) {
+    const script = document.createElement("script");
+    script.id = "meta-pixel-fbevents";
+    script.async = true;
+    script.src = "https://connect.facebook.net/en_US/fbevents.js";
+    const first = document.getElementsByTagName("script")[0];
+    if (first?.parentNode) {
+      first.parentNode.insertBefore(script, first);
+    } else {
+      document.head.appendChild(script);
+    }
+  }
+
+  if (!window.__SOUKLY_META_PIXEL_INIT__) {
+    window.__SOUKLY_META_PIXEL_INIT__ = true;
+    window.fbq!("init", META_PIXEL_ID);
+  }
+}
+
 function fireWhenReady(run: () => void) {
   if (typeof window === "undefined") return;
+  ensureMetaPixelInitialized();
   if (isMetaPixelReady()) {
     run();
     return;
@@ -61,6 +108,7 @@ function fireWhenReady(run: () => void) {
   let attempts = 0;
   const timer = window.setInterval(() => {
     attempts += 1;
+    ensureMetaPixelInitialized();
     if (isMetaPixelReady()) {
       window.clearInterval(timer);
       run();
